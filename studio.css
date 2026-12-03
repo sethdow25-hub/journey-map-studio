@@ -190,3 +190,6 @@ textarea.t{resize:vertical;min-height:54px}
 #report table{width:100%;border-collapse:collapse;font-size:12px}
 #report th,#report td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
 #report td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+
+.finish{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+.finish .btn{width:100%;padding:12px}

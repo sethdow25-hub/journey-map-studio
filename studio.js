@@ -672,12 +672,44 @@ async function exportZip() {
 }
 
 /* ------------------------------------------------------------ project file */
-async function saveProject() {
+async function buildProject(progress) {
   const zip = new JSZip(); zip.file('project.json', JSON.stringify(S));
-  const ids = new Set([...Object.keys(S.photos), ...S.stays.map(s => s.photo).filter(Boolean)]);
-  for (const id of ids) for (const v of ['f', 't']) { const b = await DB.get('blobs', id + '/' + v); if (b) zip.file(`images/${id}_${v}.jpg`, b); }
-  download(await zip.generateAsync({type:'blob'}), fileName('.journey'));
+  const ids = [...new Set([...Object.keys(S.photos), ...S.stays.map(s => s.photo).filter(Boolean)])];
+  let i = 0;
+  for (const id of ids) {
+    for (const v of ['f', 't']) { const b = await DB.get('blobs', id + '/' + v); if (b) zip.file(`images/${id}_${v}.jpg`, b); }
+    if (progress) progress(`Gathering photos ${++i} of ${ids.length}…`);
+  }
+  // photos are already compressed JPEGs, so store them as-is (much faster on phones)
+  return zip.generateAsync({type:'blob', compression:'STORE'}, m => progress && progress(`Packing ${Math.round(m.percent)}%…`));
 }
+async function saveProject() { download(await buildProject(), fileName('.journey')); }
+
+/* Send my map: build the project file first, then open the phone's share menu with it attached.
+   (Share menus need a fresh tap, so building and sharing are two taps.) */
+let sendFile = null;
+async function sendProject() {
+  if (!photos().length) return toast('Add some photos first.');
+  sendFile = null;
+  $('sendBox').classList.remove('hidden'); $('sendReady').classList.add('hidden'); $('sendWork').classList.remove('hidden');
+  const blob = await buildProject(msg => { $('sendWork').textContent = msg; });
+  sendFile = new File([blob], fileName('.journey'), {type:'application/zip'});
+  const mb = blob.size / 1048576;
+  const canShare = !!(navigator.canShare && navigator.canShare({files:[sendFile]}));
+  $('sendWork').classList.add('hidden'); $('sendReady').classList.remove('hidden');
+  $('sendSize').textContent = `${sendFile.name} · ${mb < 1 ? '<1' : mb.toFixed(mb < 10 ? 1 : 0)} MB · ${photos().length} photos`;
+  $('sendShare').classList.toggle('hidden', !canShare);
+  $('sendHow').innerHTML = canShare
+    ? `Tap <b>Send</b> and choose how: ${IS_IOS ? '<b>AirDrop</b>, <b>Messages</b> or <b>Mail</b>' : '<b>Messages</b>, <b>Gmail</b> or <b>Drive</b>'}.` + (mb > 20 ? ' It\'s large, so a text or AirDrop works better than email (most email stops at 20–25 MB).' : '')
+    : `Tap <b>Download</b>, then attach the file from your ${IS_PHONE ? 'Files / Downloads' : 'Downloads folder'} to a text or email.` + (mb > 20 ? ' It\'s large, so a shared Google Drive, iCloud or Dropbox link works better than email attachments (most email stops at 20–25 MB).' : '');
+}
+$('sendShare').onclick = async () => {
+  try { await navigator.share({files:[sendFile], title:S.title || 'Our journey map', text:'Here\'s my journey map project. Open it in Journey Map Studio with Project → Open project file.'}); $('sendBox').classList.add('hidden'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Sharing didn\'t work here. Use Download instead.'); }
+};
+$('sendDownload').onclick = () => { if (sendFile) download(sendFile, sendFile.name); };
+$('sendBtn').onclick = sendProject;
+$('sendClose').onclick = () => $('sendBox').classList.add('hidden');
 async function openProject(file) {
   try {
     const zip = await JSZip.loadAsync(file); const st = JSON.parse(await zip.file('project.json').async('string'));
@@ -703,6 +735,7 @@ document.addEventListener('click', () => document.querySelectorAll('.menu .list'
 menu('exportBtn', 'exportMenu', act => { if (!S.pins.length) return toast('Put some photos on the map first.'); act === 'zip' ? exportZip() : exportSingle(); });
 menu('projBtn', 'projMenu', act => {
   if (act === 'save') saveProject();
+  if (act === 'send') sendProject();
   if (act === 'new') newProject();
   if (act === 'help') $('welcome').classList.remove('hidden');
   if (act === 'report') showReport();

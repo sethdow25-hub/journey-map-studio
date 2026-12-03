@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="viewer.css?v=202612031022">
-<link rel="stylesheet" href="studio.css?v=202612031022">
+<link rel="stylesheet" href="viewer.css?v=202612031141">
+<link rel="stylesheet" href="studio.css?v=202612031141">
 </head>
 <body>
 <header id="top">
@@ -18,7 +18,8 @@
   <span id="saveState">Saved on this device</span>
   <div class="menu"><button class="btn" id="projBtn">Project<span class="wide"> &#9662;</span></button>
     <div class="list hidden" id="projMenu">
-      <button data-act="save">Save project file<small>A .journey file you can reopen later or send for help</small></button>
+      <button data-act="send">Send my map<small>Share your project file by text, AirDrop or email</small></button>
+      <button data-act="save">Save project file<small>A .journey file you can reopen later</small></button>
       <button data-act="open">Open project file<small>Continue a saved project</small></button>
       <button data-act="new">Clear project (start over)<small>Removes every photo, place and setting from the Studio</small></button>
       <button data-act="help">How it works</button>
@@ -125,6 +126,11 @@
     <p class="help">Photos taken near home lose their location, so your address never shows up on the map.</p>
     <div id="homeList"></div>
     <button class="btn small" id="addHome">+ Mark home on the map</button>
+    <div class="finish">
+      <h3>All done?</h3>
+      <p class="note">Tap <b>Preview</b> to see it, <b>Download map</b> to keep or share it, or send your project to someone who'll print it for you.</p>
+      <button class="btn primary" id="sendBtn">Send my map</button>
+    </div>
   </section>
 </aside>
 
@@ -132,6 +138,16 @@
 
 <div id="preview" class="hidden"><button class="btn back" id="previewBack">&#x2190; Back to editing</button><div id="jvroot"></div></div>
 
+<div class="modal hidden" id="sendBox"><div class="box">
+  <h2>Send my map</h2>
+  <p id="sendWork">Getting your map ready…</p>
+  <div id="sendReady" class="hidden">
+    <p class="note" id="sendSize"></p>
+    <p id="sendHow"></p>
+    <p class="note">This file has everything: your photos, places, hearts and style. Whoever receives it opens it in Journey Map Studio with <b>Project → Open project file</b>.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="sendClose">Close</button><button class="btn" id="sendDownload">Download</button><button class="btn primary" id="sendShare">Send</button></div>
+  </div>
+</div></div>
 <div class="modal hidden" id="report"><div class="box">
   <h2>What came through?</h2>
   <div id="reportBody"></div>
@@ -158,9 +174,9 @@
 <script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="vendor/exifr.umd.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="icons.js?v=202612031022"></script>
-<script src="viewer.js?v=202612031022"></script>
-<script src="viewer-bundle.js?v=202612031022"></script>
-<script src="studio.js?v=202612031022"></script>
+<script src="icons.js?v=202612031141"></script>
+<script src="viewer.js?v=202612031141"></script>
+<script src="viewer-bundle.js?v=202612031141"></script>
+<script src="studio.js?v=202612031141"></script>
 </body>
 </html>
