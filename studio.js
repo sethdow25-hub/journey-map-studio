@@ -208,6 +208,30 @@ function findSidecar(jsons, name) {
   return null;
 }
 
+
+/* Read date and GPS. If the normal reader finds nothing (some HEIC files), look for the
+   EXIF block inside the file ourselves and read that. */
+const EXOPT = {gps:true, tiff:true, exif:true, reviveValues:false, translateValues:false, xmp:false, icc:false, iptc:false};
+async function readMeta(blob) {
+  let ex = null;
+  try { ex = await exifr.parse(blob, EXOPT); } catch (e) { /* fall through */ }
+  if (ex && (typeof ex.latitude === 'number' || ex.DateTimeOriginal)) return ex;
+  try {
+    const buf = new Uint8Array(await blob.slice(0, Math.min(blob.size, 4 << 20)).arrayBuffer());
+    for (let i = 0; i < buf.length - 10; i++) {
+      if (buf[i] === 0x45 && buf[i + 1] === 0x78 && buf[i + 2] === 0x69 && buf[i + 3] === 0x66 && buf[i + 4] === 0 && buf[i + 5] === 0) {
+        const t = i + 6;
+        const ii = buf[t] === 0x49 && buf[t + 1] === 0x49 && buf[t + 2] === 0x2a, mm = buf[t] === 0x4d && buf[t + 1] === 0x4d && buf[t + 3] === 0x2a;
+        if (!ii && !mm) continue;
+        const tiff = buf.slice(t);
+        const r = await exifr.parse(tiff, EXOPT).catch(() => null);
+        if (r) return Object.assign(ex || {}, r);
+      }
+    }
+  } catch (e) { /* no metadata */ }
+  return ex;
+}
+
 /* Collect {name, size, blob(), json()} entries from files, folders and zips. */
 async function collect(files) {
   const items = [], jsonByFolder = new Map();
@@ -246,7 +270,7 @@ async function importFiles(files) {
         const blob = await it.blob();
         let t = null, lat = null, lon = null;
         try {
-          const ex = await exifr.parse(blob, {gps:true, tiff:true, exif:true, reviveValues:false, translateValues:false, xmp:false, icc:false, iptc:false});
+          const ex = await readMeta(blob);
           if (ex) {
             t = exifTime(ex.DateTimeOriginal || ex.CreateDate || ex.DateTime, ex.OffsetTimeOriginal || ex.OffsetTime);
             if (typeof ex.latitude === 'number' && !(Math.abs(ex.latitude) < 1e-6 && Math.abs(ex.longitude) < 1e-6)) { lat = ex.latitude; lon = ex.longitude; }
@@ -281,7 +305,11 @@ async function importFiles(files) {
   $('importNote').textContent = bits.join(' · ') + '.';
   setTimeout(() => $('importing').classList.add('hidden'), 6000);
   const fresh = photos().slice(-added), withLoc = fresh.filter(p => p.lat != null).length;
-  if (added && withLoc) toast(`${withLoc} of ${added} have a location. Tap "Put photos with a location on the map" to place them all at once.`, 6000);
+  if (added && withLoc) {
+    const placed = autoPlace(true), rest = added - withLoc;
+    toast(`${placed} photo${placed === 1 ? '' : 's'} placed on the map by their location.` + (rest ? ` ${rest} had no location: select them below, tap "Put on the map" and search for the place.` : ' Rename the places in the Places tab.'), 8000);
+    if (!rest) showTab('places');
+  }
   else if (added >= 3 && !withLoc && IS_IOS) toast('These came in without locations. Next time, tap Options at the top of the photo picker and turn Location on. For now, select a day below and search for the place.', 9000);
   else if (added >= 3 && !withLoc) toast('These came in without locations, so place them by day: select a day below, tap "Put on the map", and search for the place.', 8000);
 }
@@ -319,9 +347,10 @@ document.addEventListener('drop', async e => {
 });
 
 /* ------------------------------------------------------------ auto place GPS photos */
-$('autoBtn').onclick = () => {
+$('autoBtn').onclick = () => autoPlace(false);
+function autoPlace(quiet) {
   const todo = photos().filter(p => !p.pin && hasLoc(p)).sort((a, b) => (a.t || 0) - (b.t || 0));
-  if (!todo.length) return toast(photos().length ? 'No unplaced photos with a location. Place the rest by hand below.' : 'Add some photos first.');
+  if (!todo.length) return quiet ? 0 : toast(photos().length ? 'No unplaced photos with a location. Place the rest by hand below.' : 'Add some photos first.');
   let made = 0;
   for (const p of todo) {
     let pin = S.pins.find(x => km(x.lat, x.lon, p.lat, p.lon) <= 1.0);
@@ -335,8 +364,9 @@ $('autoBtn').onclick = () => {
   }
   S.pins.forEach(p => { if (!p.name) { const ph = pinPhotos(p); p.name = ph[0] && ph[0].t ? 'Place on ' + new Date(ph[0].t * 1000).toLocaleDateString(undefined, {month:'short', day:'numeric'}) : 'New place'; } delete p._auto; });
   save(); renderAll(); drawMap(true);
-  toast(`${todo.length} photos placed${made ? `, ${made} new place${made === 1 ? '' : 's'}` : ''}. Rename them in the Places tab.`, 5000);
-};
+  if (!quiet) toast(`${todo.length} photos placed${made ? `, ${made} new place${made === 1 ? '' : 's'}` : ''}. Rename them in the Places tab.`, 5000);
+  return todo.length;
+}
 
 /* ------------------------------------------------------------ unplaced tray */
 let sel = new Set(), lastClick = null;
