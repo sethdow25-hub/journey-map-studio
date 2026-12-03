@@ -1,0 +1,16 @@
+Journey Map Studio: personal use license
+
+Copyright (c) 2026 Seth Dow. All rights reserved, except as below.
+
+You may use Journey Map Studio to make as many maps as you like for yourself,
+your family and friends, and give or publish those maps freely. The maps you
+export are yours.
+
+You may not resell, redistribute or host Journey Map Studio itself (this folder
+or its files) as a product or service without written permission.
+
+Third-party libraries included in the vendor/ folder keep their own licenses;
+see THIRD_PARTY_NOTICES.txt. The map viewer included in exported maps is also
+published under the MIT license as part of the open-source Journey Map kit.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

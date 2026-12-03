@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey Map Studio</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.8 4.6c2.1 0 3.5 1.1 4.2 2.4.7-1.3 2.1-2.4 4.2-2.4 3.7 0 5.8 3.9 4.3 7.3C19.4 16.5 12 21 12 21z"/></svg><span>Journey Map Studio</span></div>
+  <div class="spacer"></div>
+  <span id="saveState">Saved on this computer</span>
+  <div class="menu"><button class="btn" id="projBtn">Project &#9662;</button>
+    <div class="list hidden" id="projMenu">
+      <button data-act="save">Save project file<small>A .journey file you can reopen later or send for help</small></button>
+      <button data-act="open">Open project file<small>Continue a saved project</small></button>
+      <button data-act="new">Start a new map<small>Clears this one from the Studio</small></button>
+      <button data-act="help">How it works</button>
+    </div></div>
+  <button class="btn blue" id="previewBtn">Preview</button>
+  <div class="menu"><button class="btn primary" id="exportBtn">Download map &#9662;</button>
+    <div class="list hidden" id="exportMenu">
+      <button data-act="single">One file (.html)<small>Easiest to share: email it, or put it on Google Drive or Dropbox</small></button>
+      <button data-act="zip">Website folder (.zip)<small>To put online, or in Home Assistant</small></button>
+    </div></div>
+</header>
+
+<aside id="side">
+  <nav class="tabs">
+    <button data-tab="photos" class="on"><span class="n">1</span>Photos</button>
+    <button data-tab="places"><span class="n">2</span>Places</button>
+    <button data-tab="extras"><span class="n">3</span>Extras</button>
+    <button data-tab="style"><span class="n">4</span>Style</button>
+  </nav>
+
+  <section class="pane" data-pane="photos">
+    <div id="drop">
+      <b>Drop your trip photos here</b>
+      <span>Photos, whole folders, or zips from Google Photos (Download all or Takeout)</span>
+      <div class="row"><button class="btn primary" id="pickFiles">Choose photos</button><button class="btn" id="pickFolder">Choose a folder</button></div>
+      <input type="file" id="fileIn" multiple accept="image/*,.heic,.heif,.zip,.json" hidden>
+      <input type="file" id="folderIn" webkitdirectory multiple hidden>
+    </div>
+    <div id="importing" class="hidden"><div class="progress"><i id="bar"></i></div><div class="note" id="importNote"></div></div>
+    <div class="stats"><div><b id="sAll">0</b><span>photos</span></div><div><b id="sGps">0</b><span>with location</span></div><div><b id="sWait">0</b><span>still to place</span></div></div>
+    <button class="btn blue" id="autoBtn" style="width:100%">Put photos with a location on the map</button>
+    <p class="help" id="autoHelp">Phones save where each photo was taken. Those photos can go on the map in one click; the rest you place yourself below.</p>
+    <h3>Still to place</h3>
+    <p class="help">Select photos (click, or Shift+click for a range), then click <b>Put on the map</b> and click where they were taken.</p>
+    <div id="tray"></div>
+    <div id="selbar" class="hidden"><span id="selCount"></span><button class="btn small" id="selClear">Clear</button><button class="btn small primary" id="selPlace">Put on the map</button></div>
+  </section>
+
+  <section class="pane hidden" data-pane="places">
+    <p class="help">Each place is a pin on the map. Open one to rename it, give it a heart, and choose its favourite photos. Drag pins on the map to move them.</p>
+    <div id="placeList"></div>
+  </section>
+
+  <section class="pane hidden" data-pane="extras">
+    <h3>Story moments</h3>
+    <p class="help">Little markers for the stories you tell: the flat tire, the proposal, the stolen car.</p>
+    <div id="momentList"></div>
+    <button class="btn small" id="addMoment">+ Add a moment</button>
+    <h3>Places you stayed</h3>
+    <div id="stayList"></div>
+    <button class="btn small" id="addStay">+ Add a stay</button>
+    <h3>Routes</h3>
+    <p class="help">Draw the roads you drove or the flights you took. Click along the way on the map, then Finish.</p>
+    <div id="routeList"></div>
+    <button class="btn small" id="addRoute">+ Draw a route</button>
+  </section>
+
+  <section class="pane hidden" data-pane="style">
+    <label class="f" for="title">Title</label><input class="t" id="title" placeholder="Sam & Riley">
+    <label class="f" for="subtitle">Subtitle</label><input class="t" id="subtitle" placeholder="since March 2022">
+    <h3>Look</h3>
+    <div class="looks" id="looks">
+      <button data-look="hud"><i style="background:linear-gradient(135deg,#05090f 60%,#3fd6ff 60% 75%,#ffb347 75%)"></i><span>Night</span></button>
+      <button data-look="light"><i style="background:linear-gradient(135deg,#f2f2ef 60%,#1f6fb2 60% 75%,#e07a1f 75%)"></i><span>Daylight</span></button>
+      <button data-look="sunset"><i style="background:linear-gradient(135deg,#160c14 60%,#ff8c78 60% 75%,#ffd166 75%)"></i><span>Sunset</span></button>
+    </div>
+    <label class="f" for="mapStyle">Map</label>
+    <select class="t" id="mapStyle">
+      <option value="openfreemap-dark">Dark</option>
+      <option value="openfreemap-positron">Light grey</option>
+      <option value="openfreemap-liberty">Colourful</option>
+      <option value="openfreemap-bright">Bright</option>
+      <option value="openfreemap-fiord">Deep blue</option>
+    </select>
+    <label class="f" for="perPin">Photos shown for each place</label>
+    <select class="t" id="perPin"><option value="8">8 best (smallest file)</option><option value="16">16</option><option value="0">All of them</option></select>
+    <label class="toggle"><input type="checkbox" id="anim"> Gentle animation (beating hearts, moving route lines)</label>
+    <h3>Keep home private</h3>
+    <p class="help">Photos taken near home lose their location, so your address never shows up on the map.</p>
+    <div id="homeList"></div>
+    <button class="btn small" id="addHome">+ Mark home on the map</button>
+  </section>
+</aside>
+
+<main id="mapwrap"><div id="smap"></div><div id="hint" class="hidden"><span id="hintText"></span><button id="hintDone" class="hidden">Finish</button><button id="hintCancel">Cancel</button></div></main>
+
+<div id="preview" class="hidden"><button class="btn back" id="previewBack">&#x2190; Back to editing</button><div id="jvroot"></div></div>
+
+<div class="modal hidden" id="welcome"><div class="box">
+  <h2>Make your journey map</h2>
+  <p>Turn your trip photos into an interactive map with a photo gallery behind every pin. Your photos stay on this computer; nothing is uploaded.</p>
+  <ol>
+    <li><b>Photos:</b> drop in your trip photos or Google Photos zips.</li>
+    <li><b>Places:</b> photos with a location land on the map by themselves. Place the rest with a click.</li>
+    <li><b>Extras:</b> add hearts to special moments, the places you stayed, and your routes.</li>
+    <li><b>Style:</b> pick a title and a look.</li>
+    <li><b>Download</b> your map as one file to share, or <b>Preview</b> it any time.</li>
+  </ol>
+  <p>Your work saves automatically in this browser. Use <b>Project &#8594; Save project file</b> to keep a copy or move to another computer.</p>
+  <div class="row" style="margin-top:14px"><button class="btn small" id="tryDemo">Try it with sample photos</button><button class="btn primary" id="welcomeGo">Start with my photos</button></div>
+</div></div>
+
+<script>window.JOURNEY_STUDIO = true;</script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/leaflet.markercluster.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/leaflet-maplibre-gl.js"></script>
+<script src="vendor/exifr.umd.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="icons.js"></script>
+<script src="viewer.js"></script>
+<script src="viewer-bundle.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>
