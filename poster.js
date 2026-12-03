@@ -160,8 +160,18 @@ async function draw(c, W, H, project, mapImg, heroes) {
       boxes.push([x - r, y - r, 2 * r, 2 * r]); labels.push({x, y, r, text:pin.name});
     }
   }
+  const overlaps = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
   if (P.moments) for (const m of S.moments || []) {
-    const [x, y] = project(m.lat, m.lon), s = 3.2 * u, svg = MOMENT_ICONS[m.icon] || MOMENT_ICONS.star;
+    const [x0, y0] = project(m.lat, m.lon), s = 3.2 * u, svg = MOMENT_ICONS[m.icon] || MOMENT_ICONS.star;
+    // if it would cover another marker, move it aside and draw a short line back to the real spot
+    let x = x0, y = y0;
+    const free = (px, py) => !boxes.some(b => overlaps([px - s / 2, py - s / 2, s, s], b));
+    if (!free(x, y)) {
+      const d = s * 1.25, tries = [[d, -d], [-d, -d], [d, d], [-d, d], [1.6 * d, 0], [-1.6 * d, 0], [0, -1.6 * d], [0, 1.6 * d]];
+      const t = tries.find(([dx, dy]) => free(x0 + dx, y0 + dy)); if (t) { x = x0 + t[0]; y = y0 + t[1]; }
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x, y); c.strokeStyle = T.ink; c.globalAlpha = .6; c.lineWidth = .18 * u; c.stroke(); c.globalAlpha = 1;
+      c.beginPath(); c.arc(x0, y0, .45 * u, 0, 7); c.fillStyle = T.ink; c.fill();
+    }
     c.drawImage(icon('m:' + m.icon, svg), x - s / 2, y - s / 2, s, s); boxes.push([x - s / 2, y - s / 2, s, s]);
     if (m.title) labels.push({x, y, r:s / 2, text:m.title});
   }
