@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="viewer.css?v=202612030952">
-<link rel="stylesheet" href="studio.css?v=202612030952">
+<link rel="stylesheet" href="viewer.css?v=202612030954">
+<link rel="stylesheet" href="studio.css?v=202612030954">
 </head>
 <body>
 <header id="top">
@@ -20,7 +20,7 @@
     <div class="list hidden" id="projMenu">
       <button data-act="save">Save project file<small>A .journey file you can reopen later or send for help</small></button>
       <button data-act="open">Open project file<small>Continue a saved project</small></button>
-      <button data-act="new">Start a new map<small>Clears this one from the Studio</small></button>
+      <button data-act="new">Clear project (start over)<small>Removes every photo, place and setting from the Studio</small></button>
       <button data-act="help">How it works</button>
     </div></div>
   <button class="btn blue" id="previewBtn">Preview</button>
@@ -72,10 +72,11 @@
     <div class="stats"><div><b id="sAll">0</b><span>photos</span></div><div><b id="sGps">0</b><span>with location</span></div><div><b id="sWait">0</b><span>still to place</span></div></div>
     <button class="btn blue" id="autoBtn" style="width:100%">Put photos with a location on the map</button>
     <p class="help" id="autoHelp">Phones save where each photo was taken. Those photos can go on the map in one click; the rest you place yourself below.</p>
-    <h3>Still to place</h3>
+    <div class="h3row"><h3>Still to place</h3><button class="btn small" id="selAll">Select all</button></div>
     <p class="help">Tap photos to select them (or <b>Select day</b>; on a computer, Shift+click picks a range), then tap <b>Put on the map</b> and click where they were taken.</p>
     <div id="tray"></div>
-    <div id="selbar" class="hidden"><span id="selCount"></span><button class="btn small" id="selClear">Clear</button><button class="btn small primary" id="selPlace">Put on the map</button></div>
+    <div id="selbar" class="hidden"><span id="selCount"></span><button class="btn small" id="selClear">Unselect</button><button class="btn small danger" id="selDelete">Delete</button><button class="btn small primary" id="selPlace">Put on the map</button></div>
+    <div class="startover"><button class="linkbtn danger" id="clearAll">Clear the whole project and start over</button></div>
   </section>
 
   <section class="pane hidden" data-pane="places">
@@ -149,9 +150,9 @@
 <script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="vendor/exifr.umd.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="icons.js?v=202612030952"></script>
-<script src="viewer.js?v=202612030952"></script>
-<script src="viewer-bundle.js?v=202612030952"></script>
-<script src="studio.js?v=202612030952"></script>
+<script src="icons.js?v=202612030954"></script>
+<script src="viewer.js?v=202612030954"></script>
+<script src="viewer-bundle.js?v=202612030954"></script>
+<script src="studio.js?v=202612030954"></script>
 </body>
 </html>

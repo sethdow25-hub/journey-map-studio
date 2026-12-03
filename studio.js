@@ -377,6 +377,8 @@ async function renderPhotos() {
   const wait = all.filter(p => !p.pin).sort((a, b) => (a.t || 0) - (b.t || 0));
   $('sWait').textContent = wait.length;
   $('autoBtn').disabled = !wait.some(hasLoc);
+  $('selAll').classList.toggle('hidden', !wait.length);
+  $('clearAll').parentElement.classList.toggle('hidden', !all.length);
   const days = new Map();
   for (const p of wait) { const k = p.t ? dayKey(p.t) : 'none'; if (!days.has(k)) days.set(k, []); days.get(k).push(p); }
   const tray = $('tray');
@@ -412,6 +414,30 @@ function finishPlace(pin, lat, lon, name) {
   setTimeout(() => { const i = document.querySelector(`.card[data-id="${pin.id}"] input[data-k="name"]`); if (i && pin.name === 'New place') { i.focus(); i.select(); } }, 50);
 }
 
+
+/* ------------------------------------------------------------ deleting photos */
+async function deletePhotos(ids) {
+  ids = ids.filter(id => S.photos[id]); if (!ids.length) return false;
+  const gone = new Set(ids);
+  const emptied = S.pins.filter(pin => { const ph = pinPhotos(pin); return ph.length && ph.every(p => gone.has(p.id)); });
+  const msg = `Delete ${ids.length} photo${ids.length === 1 ? '' : 's'} from this map?` +
+    (emptied.length ? `\n\n${emptied.length === 1 ? `"${emptied[0].name}" will` : `${emptied.length} places will`} have no photos left and will be removed too.` : '') +
+    `\n\nThe originals stay on your ${IS_PHONE ? 'phone' : 'computer'}; this only removes them from the Studio.`;
+  if (!confirm(msg)) return false;
+  for (const id of ids) {
+    delete S.photos[id]; sel.delete(id);
+    for (const v of ['f', 't']) { const k = id + '/' + v; if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); } await DB.del('blobs', k); }
+  }
+  S.pins.forEach(pin => { pin.fav = (pin.fav || []).filter(x => !gone.has(x)); });
+  S.pins = S.pins.filter(pin => !emptied.includes(pin));
+  save(); renderAll();
+  toast(`Deleted ${ids.length} photo${ids.length === 1 ? '' : 's'}${emptied.length ? ` and ${emptied.length} empty place${emptied.length === 1 ? '' : 's'}` : ''}.`);
+  return true;
+}
+$('selDelete').onclick = () => deletePhotos([...sel]);
+$('selAll').onclick = () => { photos().filter(p => !p.pin).forEach(p => sel.add(p.id)); renderPhotos(); };
+$('clearAll').onclick = () => newProject();
+
 /* ------------------------------------------------------------ places */
 const heartOptions = () => [['', 'No heart'], ['heart', 'Heart'],
   ...[['wine', 'wine glass'], ['dine', 'fork & knife'], ['wheel', 'Ferris wheel'], ['mountain', 'mountains'], ['beach', 'beach'], ['pony', 'horseshoe'], ['ring', 'engagement ring']].map(([k, l]) => [k, 'Heart · ' + l]),
@@ -433,8 +459,8 @@ async function renderPlaces() {
         <label class="f">Heart <span style="font-weight:400">${esc((heartOptions().find(([k]) => k === (pin.heart || '')) || [, ''])[1])}</span></label>
         <div class="iconpick" data-pick="heart">${heartOptions().map(([k, l]) => `<button type="button" data-v="${k}" title="${esc(l)}" class="${(pin.heart || '') === k ? 'on' : ''}">${k ? heartSvg(k) : '<span class="none">none</span>'}</button>`).join('')}</div>
         <div class="${pin.heart ? '' : 'hidden'}"><label class="f">Heart caption</label><input class="t" data-k="badge" value="${esc(pin.badge || '')}" placeholder="e.g. Our first date ♥"></div>
-        <label class="f">Photos <span style="font-weight:400">(&#9733; = show first)</span></label>
-        <div class="grid">${ph.map(p => `<div class="ph" data-id="${p.id}"><img alt=""><button class="star${(pin.fav || []).includes(p.id) ? ' on' : ''}" title="Show first">&#9733;</button><button class="x" title="Take off this place">&#x2715;</button></div>`).join('')}</div>
+        <label class="f">Photos <span style="font-weight:400">&#9733; show first &middot; &#x21A9; back to Still to place &middot; &#x1F5D1; delete</span></label>
+        <div class="grid">${ph.map(p => `<div class="ph" data-id="${p.id}"><img alt=""><button class="star${(pin.fav || []).includes(p.id) ? ' on' : ''}" title="Show first">&#9733;</button><button class="x" title="Take off this place (back to Still to place)">&#x21A9;</button><button class="del" title="Delete this photo">&#x1F5D1;</button></div>`).join('')}</div>
         <div class="actions"><button class="btn small" data-a="zoom">Show on map</button><button class="btn small" data-a="move">Move pin</button><button class="btn small danger" data-a="del">Remove place</button></div>
       </div>` : ''}</div>`;
   }).join('');
@@ -452,6 +478,7 @@ async function renderPlaces() {
       el.querySelector('img').src = await blobUrl(el.dataset.id + '/t');
       el.querySelector('.star').onclick = ev => { ev.stopPropagation(); pin.fav = pin.fav || []; const i = pin.fav.indexOf(el.dataset.id);
         i >= 0 ? pin.fav.splice(i, 1) : pin.fav.push(el.dataset.id); ev.target.classList.toggle('on', i < 0); save(); };
+      el.querySelector('.del').onclick = ev => { ev.stopPropagation(); deletePhotos([el.dataset.id]); };
       el.querySelector('.x').onclick = ev => { ev.stopPropagation(); S.photos[el.dataset.id].pin = null; pin.fav = (pin.fav || []).filter(x => x !== el.dataset.id); save(); renderAll(); };
     });
     card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
@@ -629,8 +656,10 @@ async function openProject(file) {
   } catch (e) { toast('That does not look like a Journey Map project file.'); }
 }
 async function newProject() {
-  if (!confirm('Start a new map? This clears the current one from the Studio (save a project file first if you want to keep it).')) return;
-  await DB.clear('blobs'); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); S = blank(); save(); setBase(); renderAll(); map.setView([39, -95], 4);
+  const n = photos().length;
+  if (!confirm(`Clear the whole project and start over?\n\nThis removes all ${n} photo${n === 1 ? '' : 's'}, places, moments and settings from the Studio. It can't be undone. Your original photos are not touched.\n\nTo keep a copy first, cancel and use Project → Save project file.`)) return;
+  if (mode) endMode(); sel.clear(); openPin = null;
+  await DB.clear('blobs'); urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); S = blank(); save(); setBase(); renderAll(); map.setView([39, -95], 4); showTab('photos'); toast('Project cleared.');
 }
 
 /* ------------------------------------------------------------ menus */
