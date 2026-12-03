@@ -182,7 +182,7 @@ async function draw(c, W, H, project, mapImg, heroes) {
       if (!lb.text) continue;
       c.font = `${lb.strong ? 700 : 600} ${lb.strong ? fs * 1.12 : fs}px ${SANS}`;
       const t = lb.text.length > 34 ? lb.text.slice(0, 32) + '…' : lb.text, w = c.measureText(t).width, h = fs * 1.3, g = lb.r + .7 * u;
-      const tries = [[lb.x + g, lb.y - h / 2, 'left'], [lb.x - g - w, lb.y - h / 2, 'left'], [lb.x - w / 2, lb.y - g - h, 'left'], [lb.x - w / 2, lb.y + g, 'left']];
+      const tries = [[lb.x + g, lb.y - h / 2], [lb.x - g - w, lb.y - h / 2], [lb.x - w / 2, lb.y + g], [lb.x - w / 2, lb.y - g - h], [lb.x + g * .8, lb.y + g * .5], [lb.x - g * .8 - w, lb.y + g * .5], [lb.x + g * .8, lb.y - g * .5 - h], [lb.x - g * .8 - w, lb.y - g * .5 - h], [lb.x + g * 1.6, lb.y - h / 2], [lb.x - w / 2, lb.y + g * 1.9]];
       const spot = tries.find(([x, y]) => { const b = [x, y, w, h]; return x > M.x && x + w < M.x + M.w && y > M.y && y + h < M.y + M.h && !boxes.some(o => hit(b, o)); });
       if (!spot) continue;
       boxes.push([spot[0], spot[1], w, h]);
