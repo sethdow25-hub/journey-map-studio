@@ -23,3 +23,9 @@ Map tiles and data (loaded by the browser, not included):
 Place search (in the Studio only, not in exported maps):
   Photon geocoder by komoot, https://photon.komoot.io, using OpenStreetMap data
   (ODbL). The free public server is offered for fair use and may throttle heavy use.
+
+Sample project photos (demo-sam-riley.journey)
+  The 21 scenery photos in the Sam & Riley sample come from Unsplash
+  (https://unsplash.com) and are used under the Unsplash License, which
+  allows free commercial use without attribution. They are sample content
+  only and are not part of anything a customer buys.
