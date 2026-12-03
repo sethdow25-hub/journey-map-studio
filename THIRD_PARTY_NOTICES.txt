@@ -19,3 +19,7 @@ Map tiles and data (loaded by the browser, not included):
   "OpenFreeMap © OpenMapTiles Data from OpenStreetMap".
   OpenStreetMap data © OpenStreetMap contributors, ODbL.
   https://www.openstreetmap.org/copyright
+
+Place search (in the Studio only, not in exported maps):
+  Photon geocoder by komoot, https://photon.komoot.io, using OpenStreetMap data
+  (ODbL). The free public server is offered for fair use and may throttle heavy use.

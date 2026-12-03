@@ -7,13 +7,15 @@ START
 
 YOUR PHOTOS STAY ON YOUR COMPUTER
   The Studio works entirely inside your browser. Your photos are never
-  uploaded anywhere. Only the map background is loaded from the internet.
+  uploaded anywhere. Only the map background, and any place you type into the search box,
+  go over the internet.
 
 THE FOUR STEPS (tabs on the left)
   1 Photos  Drag in photos, a whole folder, or a zip (Google Photos Takeout
             and iPhone HEIC photos work). Photos with a location go on the
             map in one click. For the rest: click to select them, click "Put on the map",
-            then click where they were taken.
+            then type the place in the search box on the map
+            (a city, address or landmark) or click where they were taken.
   2 Places  Rename each pin, give special places a heart, star the photos
             that should show first. Drag pins to fine-tune them.
   3 Extras  Add funny moments, where you stayed, and drive or flight routes.

@@ -108,16 +108,62 @@ function endMode() { mode = null; $('hint').classList.add('hidden'); $('smap').c
 $('hintCancel').onclick = endMode;
 $('hintDone').onclick = () => { if (mode && mode.kind === 'route') finishRoute(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode) endMode(); });
-map.on('click', e => {
-  if (!mode) return;
-  const lat = +e.latlng.lat.toFixed(5), lon = +e.latlng.lng.toFixed(5);
-  if (mode.kind === 'place') return finishPlace(null, lat, lon);
+map.on('click', e => { if (mode) handlePoint(+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)); });
+function handlePoint(lat, lon, name) {
+  if (mode.kind === 'place') return finishPlace(null, lat, lon, name);
   if (mode.kind === 'move') { mode.item.lat = lat; mode.item.lon = lon; save(); endMode(); renderAll(); return; }
   if (mode.kind === 'moment') { S.moments.push({id:uid(), icon:'star', lat, lon, title:'', when:'', note:''}); save(); endMode(); showTab('extras'); renderExtras(true); return; }
-  if (mode.kind === 'stay') { S.stays.push({id:uid(), name:'', lat, lon, start:'', end:'', nights:''}); save(); endMode(); showTab('extras'); renderExtras(true); return; }
+  if (mode.kind === 'stay') { S.stays.push({id:uid(), name:name || '', lat, lon, start:'', end:'', nights:''}); save(); endMode(); showTab('extras'); renderExtras(true); return; }
   if (mode.kind === 'home') { S.homes.push({id:uid(), name:'Home', lat, lon, radius_km:1.5}); save(); endMode(); renderAll(); toast('Photos within 1.5 km of home will never be pinned there.'); return; }
-  if (mode.kind === 'route') { mode.points.push([lat, lon]); $('hintText').textContent = `Route: ${mode.points.length} point${mode.points.length === 1 ? '' : 's'}. Keep clicking along the way, then Finish.`; drawMap(); }
+  if (mode.kind === 'route') { mode.points.push([lat, lon]); $('hintText').textContent = `Route: ${mode.points.length} point${mode.points.length === 1 ? '' : 's'}. Keep clicking (or searching) along the way, then Finish.`; drawMap(); map.panTo([lat, lon]); }
+}
+
+/* ------------------------------------------------------------ place search
+   Uses the free Photon geocoder (OpenStreetMap data). Fair use only: requests are
+   debounced and limited. To use a paid geocoder later, change GEOCODER and toResult(). */
+const GEOCODER = 'https://photon.komoot.io/api/';
+const toResult = f => {
+  const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
+  const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+  const main = p.name || street || p.city || p.county || p.state || p.country || 'Unnamed place';
+  const sub = [p.name && street, p.city !== main && p.city, p.state !== main && p.state, p.country !== main && p.country].filter(Boolean).join(', ');
+  const zoom = {house:17, street:16, district:14, locality:14, city:12, county:10, state:7, country:5}[p.type] || 15;
+  return {lat:+lat.toFixed(5), lon:+lon.toFixed(5), main, sub, zoom, extent:p.extent};
+};
+let searchT, searchSeq = 0, results = [], searchMark = null;
+const sIn = $('searchIn'), sRes = $('searchRes');
+async function runSearch(q) {
+  const seq = ++searchSeq, c = map.getCenter();
+  sRes.innerHTML = '<div class="sr-note">Searching…</div>'; sRes.classList.remove('hidden');
+  try {
+    const r = await fetch(`${GEOCODER}?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); if (seq !== searchSeq) return;
+    results = (d.features || []).map(toResult);
+    sRes.innerHTML = results.length ? results.map((x, i) => `<button data-i="${i}"><b>${esc(x.main)}</b><span>${esc(x.sub)}</span></button>`).join('')
+      : '<div class="sr-note">No matches. Try adding a city or state.</div>';
+    sRes.querySelectorAll('button').forEach(b => b.onclick = () => pickResult(results[+b.dataset.i]));
+  } catch (e) { if (seq === searchSeq) sRes.innerHTML = '<div class="sr-note">Search isn\'t available right now. You can still click the map.</div>'; }
+}
+function pickResult(x) {
+  sRes.classList.add('hidden'); sIn.value = x.main; sIn.blur();
+  if (searchMark) { map.removeLayer(searchMark); searchMark = null; }
+  if (x.extent && x.zoom < 14) map.fitBounds([[x.extent[1], x.extent[0]], [x.extent[3], x.extent[2]]]); else map.setView([x.lat, x.lon], x.zoom);
+  if (mode) return handlePoint(x.lat, x.lon, x.main);
+  searchMark = L.circleMarker([x.lat, x.lon], {radius:9, color:'#e0457b', weight:3, fillOpacity:.25}).addTo(map).bindTooltip(esc(x.main), {permanent:true, direction:'top', offset:[0, -8]});
+  setTimeout(() => { if (searchMark) { map.removeLayer(searchMark); searchMark = null; } }, 8000);
+}
+sIn.addEventListener('input', () => {
+  clearTimeout(searchT); const q = sIn.value.trim();
+  if (q.length < 3) { sRes.classList.add('hidden'); return; }
+  searchT = setTimeout(() => runSearch(q), 450);
 });
+sIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchT); const q = sIn.value.trim(); if (!q) return;
+    if (results.length && !sRes.classList.contains('hidden') && sRes.querySelector('button')) pickResult(results[0]); else runSearch(q); }
+  if (e.key === 'Escape') { sRes.classList.add('hidden'); sIn.blur(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#search')) sRes.classList.add('hidden'); });
 
 /* ------------------------------------------------------------ tabs */
 function showTab(t) {
@@ -314,10 +360,10 @@ function renderSel() {
   $('selCount').textContent = `${sel.size} selected`;
 }
 $('selClear').onclick = () => { sel.clear(); renderPhotos(); };
-$('selPlace').onclick = () => startMode({kind:'place', ids:[...sel]}, `Click the map where these ${sel.size} photos were taken, or click an existing pin to add them to it.`);
-function finishPlace(pin, lat, lon) {
+$('selPlace').onclick = () => startMode({kind:'place', ids:[...sel]}, `Search for the place above, click the map where these ${sel.size} photos were taken, or click an existing pin to add them to it.`);
+function finishPlace(pin, lat, lon, name) {
   const ids = mode.ids;
-  if (!pin) { pin = {id:uid(), name:'New place', lat, lon, gps:false, heart:'', badge:'', fav:[]}; S.pins.push(pin); }
+  if (!pin) { pin = {id:uid(), name:name || 'New place', lat, lon, gps:false, heart:'', badge:'', fav:[]}; S.pins.push(pin); }
   ids.forEach(id => { if (S.photos[id]) S.photos[id].pin = pin.id; });
   sel.clear(); endMode(); save(); openPin = pin.id; renderAll(); showTab('places'); scrollToCard(pin.id);
   setTimeout(() => { const i = document.querySelector(`.card[data-id="${pin.id}"] input[data-k="name"]`); if (i && pin.name === 'New place') { i.focus(); i.select(); } }, 50);
@@ -367,7 +413,7 @@ async function renderPlaces() {
     });
     card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
       if (b.dataset.a === 'zoom') map.setView([pin.lat, pin.lon], 13);
-      if (b.dataset.a === 'move') startMode({kind:'move', item:pin}, `Click the new spot for "${pin.name}". (You can also drag pins.)`);
+      if (b.dataset.a === 'move') startMode({kind:'move', item:pin}, `Search above or click the new spot for "${pin.name}". (You can also drag pins.)`);
       if (b.dataset.a === 'del' && confirm(`Remove "${pin.name}"? Its photos go back to "Still to place".`)) {
         photos().forEach(p => { if (p.pin === pin.id) p.pin = null; }); S.pins = S.pins.filter(x => x !== pin); save(); renderAll(); }
     });
@@ -414,9 +460,9 @@ function renderExtras(openLast) {
   });
   if (openLast) { const all = document.querySelectorAll('#side [data-pane="extras"] .card'); const last = all[all.length - 1]; if (last) { last.scrollIntoView({block:'center'}); const i = last.querySelector('input'); if (i) i.focus(); } }
 }
-$('addMoment').onclick = () => startMode({kind:'moment'}, 'Click where it happened.');
-$('addStay').onclick = () => startMode({kind:'stay'}, 'Click where you stayed.');
-$('addRoute').onclick = () => startMode({kind:'route', points:[]}, 'Click the start of the route, then each turn along the way, then Finish.', true);
+$('addMoment').onclick = () => startMode({kind:'moment'}, 'Search for the place above, or click where it happened.');
+$('addStay').onclick = () => startMode({kind:'stay'}, 'Search for the address above, or click where you stayed.');
+$('addRoute').onclick = () => startMode({kind:'route', points:[]}, 'Click (or search) the start of the route, then each stop along the way, then Finish.', true);
 function finishRoute() {
   const pts = mode.points;
   if (pts.length < 2) return toast('Click at least two points for a route.');
@@ -443,7 +489,7 @@ document.querySelectorAll('#looks button').forEach(b => b.onclick = () => {
   if (S.look === 'light' && S.mapStyle === 'openfreemap-dark') S.mapStyle = 'openfreemap-positron';
   if (S.look !== 'light' && S.mapStyle === 'openfreemap-positron') S.mapStyle = 'openfreemap-dark';
   save(); renderStyle(); setBase(); drawMap(); });
-$('addHome').onclick = () => startMode({kind:'home'}, 'Click on your home. Photos taken nearby will never be pinned there.');
+$('addHome').onclick = () => startMode({kind:'home'}, 'Search for your address above, or click on your home. Photos taken nearby will never be pinned there.');
 
 function renderAll() { renderPhotos(); renderPlaces(); renderExtras(); renderStyle(); drawMap(); }
 
