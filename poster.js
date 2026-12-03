@@ -183,8 +183,19 @@ async function draw(c, W, H, project, mapImg, heroes) {
       c.font = `${lb.strong ? 700 : 600} ${lb.strong ? fs * 1.12 : fs}px ${SANS}`;
       const t = lb.text.length > 34 ? lb.text.slice(0, 32) + '…' : lb.text, w = c.measureText(t).width, h = fs * 1.3, g = lb.r + .7 * u;
       const tries = [[lb.x + g, lb.y - h / 2], [lb.x - g - w, lb.y - h / 2], [lb.x - w / 2, lb.y + g], [lb.x - w / 2, lb.y - g - h], [lb.x + g * .8, lb.y + g * .5], [lb.x - g * .8 - w, lb.y + g * .5], [lb.x + g * .8, lb.y - g * .5 - h], [lb.x - g * .8 - w, lb.y - g * .5 - h], [lb.x + g * 1.6, lb.y - h / 2], [lb.x - w / 2, lb.y + g * 1.9]];
-      const spot = tries.find(([x, y]) => { const b = [x, y, w, h]; return x > M.x && x + w < M.x + M.w && y > M.y && y + h < M.y + M.h && !boxes.some(o => hit(b, o)); });
+      let spot = tries.find(([x, y]) => { const b = [x, y, w, h]; return x > M.x && x + w < M.x + M.w && y > M.y && y + h < M.y + M.h && !boxes.some(o => hit(b, o)); });
+      let leader = false;
+      if (!spot && lb.strong) {   // heart captions matter: look further out and draw a thin line back
+        const inb = (x, y) => x > M.x && x + w < M.x + M.w && y > M.y && y + h < M.y + M.h && !boxes.some(o => hit([x, y, w, h], o));
+        search: for (let k = 2; k <= 7; k++) for (let a = 0; a < 16; a++) {
+          const ang = a / 16 * Math.PI * 2, dx = Math.cos(ang) * g * k, dy = Math.sin(ang) * g * k * .8;
+          const x = dx >= 0 ? lb.x + dx : lb.x + dx - w, y = lb.y + dy - h / 2;
+          if (inb(x, y)) { spot = [x, y]; leader = true; break search; }
+        }
+      }
       if (!spot) continue;
+      if (leader) { const ax = spot[0] > lb.x ? spot[0] : spot[0] + w, ay = spot[1] + h / 2;
+        c.beginPath(); c.moveTo(lb.x, lb.y); c.lineTo(ax, ay); c.strokeStyle = T.ink; c.globalAlpha = .55; c.lineWidth = .16 * u; c.stroke(); c.globalAlpha = 1; }
       boxes.push([spot[0], spot[1], w, h]);
       c.lineWidth = .5 * u; c.strokeStyle = T.halo; c.lineJoin = 'round'; c.strokeText(t, spot[0], spot[1] + h / 2);
       c.fillStyle = lb.strong ? T.ink : T.ink; c.fillText(t, spot[0], spot[1] + h / 2);
