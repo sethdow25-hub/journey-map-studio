@@ -314,7 +314,8 @@ async function renderMapImage(Mw, Mh, progress) {
   m.remove(); box.remove();
   return {img:copy, project, dpi:Math.round(DPI * copy.width / Mw)};
 }
-$('renderBtn').onclick = async () => {
+$('renderBtn').onclick = () => makePrint(true);
+async function makePrint(save) {
   if (!S) return;
   const [W, H] = dims(), L = layout(W, H), M = L.map;
   const prog = p => { $('busyBar').style.width = p + '%'; };
@@ -333,6 +334,8 @@ $('renderBtn').onclick = async () => {
     prog(85); $('busyMsg').textContent = 'Saving the image…';
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
     if (!blob) throw new Error('This browser could not make an image this large. Try a smaller size or use Chrome on a computer.');
+    if (!save) { const t = document.createElement('canvas'); t.width = 900; t.height = Math.round(900 * H / W); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      $('busy').classList.add('hidden'); return {W, H, mb:+(blob.size / 1048576).toFixed(1), mapDpi:map.dpi, thumb:t.toDataURL('image/jpeg', .85)}; }
     const name = `${(P.title || 'journey-map').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-poster-${P.size}.jpg`;
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -349,7 +352,7 @@ $('renderBtn').onclick = async () => {
     const ok = document.createElement('div'); ok.className = 'row'; ok.innerHTML = '<button class="btn">Close</button>'; ok.firstChild.onclick = () => { $('busy').classList.add('hidden'); ok.remove(); };
     $('busyMsg').after(ok);
   }
-};
+}
 
 /* ------------------------------------------------------------ controls */
 function seg(id, key, num) {
@@ -372,7 +375,7 @@ $('refit').onclick = () => { view = null; fitMap(pmap); };
 $('openBtn').onclick = () => $('openIn').click();
 $('openIn').onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; };
 $('useMine').onclick = loadMine;
-window.__poster = {P, load:loadFile, get S() { return S; }};
+window.__poster = {P, load:loadFile, test:() => makePrint(false), get S() { return S; }};
 
 loadMine();
 })();
