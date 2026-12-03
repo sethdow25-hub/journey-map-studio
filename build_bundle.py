@@ -16,6 +16,7 @@ print(f'viewer-bundle.js: {len(out)} files, {len(js) / 1e6:.1f} MB')
 # bump cache-busting versions in index.html so browsers fetch the new files
 import re, time
 v = time.strftime('%Y%m%d%H%M')
-idx = root / 'index.html'
-idx.write_text(re.sub(r'\?v=\d+', '?v=' + v, idx.read_text(encoding='utf-8')), encoding='utf-8')
+for name in ('index.html', 'poster.html'):
+    idx = root / name
+    idx.write_text(re.sub(r'\?v=\d+', '?v=' + v, idx.read_text(encoding='utf-8')), encoding='utf-8')
 print('index.html versions ->', v)

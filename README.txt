@@ -29,6 +29,12 @@ SEE IT AND SHARE IT
                    "Website folder" gives a zip to put online (for example
                    by dragging it onto Netlify Drop).
 
+POSTERS
+  Project > Make a poster opens the poster maker. Pick a size and layout,
+  drag the map to frame it, tap a photo to swap it, then "Make print file"
+  for a 300 DPI image to upload to a print company (Printful, Gelato, ...).
+  It can also open a project file someone sent you.
+
 YOUR WORK IS SAVED AUTOMATICALLY in this browser on this computer.
   To move it to another computer or keep a backup: Project > Save project
   file. Open it again with Project > Open project file.

@@ -736,6 +736,7 @@ menu('exportBtn', 'exportMenu', act => { if (!S.pins.length) return toast('Put s
 menu('projBtn', 'projMenu', act => {
   if (act === 'save') saveProject();
   if (act === 'send') sendProject();
+  if (act === 'poster') location.href = 'poster.html';
   if (act === 'new') newProject();
   if (act === 'help') $('welcome').classList.remove('hidden');
   if (act === 'report') showReport();

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey Map Poster</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="poster.css?v=202612031156">
+</head>
+<body>
+<header id="top">
+  <a class="brand" href="index.html" title="Back to the Studio"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#e0457b" d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.8 4.6c2.1 0 3.5 1.1 4.2 2.4.7-1.3 2.1-2.4 4.2-2.4 3.7 0 5.8 3.9 4.3 7.3C19.4 16.5 12 21 12 21z"/></svg><span>Poster</span></a>
+  <span id="source" class="muted"></span>
+  <div class="grow"></div>
+  <button class="btn" id="openBtn">Open a project file</button>
+  <input type="file" id="openIn" accept=".journey,.zip" hidden>
+  <button class="btn" id="useMine">Use my Studio map</button>
+  <button class="btn primary" id="renderBtn">Make print file</button>
+</header>
+
+<aside id="side">
+  <h3>Size</h3>
+  <div class="seg" id="sizes"></div>
+  <p class="note" id="sizeNote"></p>
+
+  <h3>Layout</h3>
+  <div class="seg" id="layouts">
+    <button data-v="photos" class="on">Map + photos</button>
+    <button data-v="classic">Classic frame</button>
+    <button data-v="full">Full map</button>
+  </div>
+
+  <h3>Words</h3>
+  <label class="f">Title</label><input class="t" id="title">
+  <label class="f">Subtitle</label><input class="t" id="subtitle">
+  <label class="f">Small line at the bottom</label><input class="t" id="footer" placeholder="e.g. 12 places · 2019 – 2025">
+
+  <h3>Map</h3>
+  <label class="f">Map style</label>
+  <select class="t" id="mapStyle">
+    <option value="openfreemap-dark">Dark</option>
+    <option value="openfreemap-positron">Light</option>
+    <option value="openfreemap-liberty">Colourful</option>
+    <option value="openfreemap-bright">Bright</option>
+    <option value="openfreemap-fiord">Blue-grey</option>
+  </select>
+  <label class="f">Colours</label>
+  <div class="seg" id="looks">
+    <button data-v="hud">Midnight</button><button data-v="light">Paper</button><button data-v="sunset">Sunset</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="labels" checked> Name the places</label>
+  <label class="chk"><input type="checkbox" id="routes" checked> Show routes</label>
+  <label class="chk"><input type="checkbox" id="moments" checked> Show moments and milestones</label>
+  <p class="note">Drag and zoom the map in the preview to frame it. <button class="linkbtn" id="refit">Fit all places again</button></p>
+
+  <div id="photoOpts">
+    <h3>Photos</h3>
+    <label class="f">How many</label>
+    <div class="seg" id="nPhotos"><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button></div>
+    <p class="note">Hearts and starred photos are picked first. Tap a photo in the preview to swap it for another.</p>
+  </div>
+</aside>
+
+<main id="stage">
+  <div id="sheet">
+    <div id="pmap"></div>
+    <canvas id="over"></canvas>
+  </div>
+  <div id="empty" class="hidden">
+    <h2>No map to make a poster from yet</h2>
+    <p>Build a map in the Studio, or open a project file someone sent you.</p>
+  </div>
+</main>
+
+<div class="modal hidden" id="busy"><div class="box"><h2 id="busyTitle">Making your print file…</h2><p id="busyMsg">Drawing the map in full detail. This takes up to a minute.</p><div class="bar"><i id="busyBar"></i></div></div></div>
+<div class="modal hidden" id="pick"><div class="box"><h2>Choose a photo</h2><div id="pickGrid" class="pgrid"></div><div class="row"><button class="btn" id="pickClose">Cancel</button></div></div></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="icons.js?v=202612031156"></script>
+<script>window.JOURNEY_STUDIO = true;</script>
+<script src="vendor/leaflet.js"></script>
+<script src="viewer.js?v=202612031156"></script>
+<script src="poster.js?v=202612031156"></script>
+</body>
+</html>
