@@ -183,3 +183,10 @@ textarea.t{resize:vertical;min-height:54px}
 .btn.small.danger:hover{background:#fdecea}
 .startover{text-align:center;margin:22px 0 6px}
 .linkbtn.danger{color:#b3261e}
+
+.linkbtn.inline{display:inline;margin:0;padding:0;font-size:inherit}
+#report .verdict{font-size:14.5px;line-height:1.45}
+#report .rtable{max-height:40vh;overflow:auto;border:1px solid var(--rule);border-radius:8px}
+#report table{width:100%;border-collapse:collapse;font-size:12px}
+#report th,#report td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+#report td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis}

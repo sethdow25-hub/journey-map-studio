@@ -215,7 +215,7 @@ const EXOPT = {gps:true, tiff:true, exif:true, reviveValues:false, translateValu
 async function readMeta(blob) {
   let ex = null;
   try { ex = await exifr.parse(blob, EXOPT); } catch (e) { /* fall through */ }
-  if (ex && (typeof ex.latitude === 'number' || ex.DateTimeOriginal)) return ex;
+  if (ex && (typeof ex.latitude === 'number' || ex.DateTimeOriginal || ex.CreateDate)) return ex;
   try {
     const buf = new Uint8Array(await blob.slice(0, Math.min(blob.size, 4 << 20)).arrayBuffer());
     for (let i = 0; i < buf.length - 10; i++) {
@@ -260,6 +260,7 @@ async function importFiles(files) {
   try { items = await collect(files); } catch (e) { toast('Could not open that file: ' + e.message); $('importing').classList.add('hidden'); return; }
   const seen = new Set(photos().map(p => p.name + '|' + p.size));
   let added = 0, videos = 0, failed = 0, dupes = 0, done = 0;
+  const report = [];
   const queue = items.slice();
   const worker = async () => {
     while (queue.length) {
@@ -268,14 +269,18 @@ async function importFiles(files) {
         if (VID.test(it.name)) { videos++; continue; }
         if (seen.has(it.name + '|' + it.size)) { dupes++; continue; }
         const blob = await it.blob();
-        let t = null, lat = null, lon = null;
+        let t = null, lat = null, lon = null, ex = null;
+        const rep = {name:it.name, type:blob.type || (it.name.split('.').pop() || '?').toUpperCase(), kb:Math.round((blob.size || 0) / 1024)};
+        report.push(rep);
         try {
-          const ex = await readMeta(blob);
+          ex = await readMeta(blob);
           if (ex) {
-            t = exifTime(ex.DateTimeOriginal || ex.CreateDate || ex.DateTime, ex.OffsetTimeOriginal || ex.OffsetTime);
+            t = exifTime(ex.DateTimeOriginal || ex.CreateDate || ex.DateTime || ex.ModifyDate, ex.OffsetTimeOriginal || ex.OffsetTime);
             if (typeof ex.latitude === 'number' && !(Math.abs(ex.latitude) < 1e-6 && Math.abs(ex.longitude) < 1e-6)) { lat = ex.latitude; lon = ex.longitude; }
           }
         } catch (e) { /* no metadata */ }
+        rep.details = !!ex; rep.date = t != null; rep.camera = !!(ex && (ex.Make || ex.Model));
+        rep.gpsTags = !!(ex && (ex.GPSLatitude != null || typeof ex.latitude === 'number')); rep.gps = lat != null;
         if (it.side) {
           try { const d = JSON.parse(await it.side());
             const ts = (d.photoTakenTime || {}).timestamp; if (ts) t = +ts;
@@ -289,6 +294,7 @@ async function importFiles(files) {
         await DB.put('blobs', id + '/t', await toJpeg(bm, 360, .72));
         bm.close && bm.close();
         S.photos[id] = {id, name:it.name, size:it.size, t, lat, lon, pin:null};
+        rep.gps = lat != null; rep.sidecar = !!it.side;
         seen.add(it.name + '|' + it.size); added++;
       } catch (e) { failed++; console.warn('Skipped', it.name, e); }
       finally {
@@ -302,8 +308,11 @@ async function importFiles(files) {
   save(); renderAll();
   const bits = [`Added ${added} photo${added === 1 ? '' : 's'}`];
   if (dupes) bits.push(`${dupes} already here`); if (videos) bits.push(`${videos} video${videos === 1 ? '' : 's'} skipped`); if (failed) bits.push(`${failed} couldn't be read`);
-  $('importNote').textContent = bits.join(' · ') + '.';
-  setTimeout(() => $('importing').classList.add('hidden'), 6000);
+  const nGps = report.filter(r => r.gps).length;
+  bits.push(`${nGps} with a location`);
+  $('importNote').innerHTML = esc(bits.join(' · ')) + '. <button class="linkbtn inline" id="whatCame">What came through?</button>';
+  lastReport = report;
+  $('whatCame').onclick = showReport;
   const fresh = photos().slice(-added), withLoc = fresh.filter(p => p.lat != null).length;
   if (added && withLoc) {
     const placed = autoPlace(true), rest = added - withLoc;
@@ -414,6 +423,29 @@ function finishPlace(pin, lat, lon, name) {
   setTimeout(() => { const i = document.querySelector(`.card[data-id="${pin.id}"] input[data-k="name"]`); if (i && pin.name === 'New place') { i.focus(); i.select(); } }, 50);
 }
 
+
+
+/* ------------------------------------------------------------ "What came through?" report */
+let lastReport = [];
+const VERSION = ((document.querySelector('script[src*="studio.js"]') || {}).src || '').split('v=')[1] || 'dev';
+function showReport() {
+  const r = lastReport, n = r.length;
+  const c = k => r.filter(x => x[k]).length;
+  const types = [...new Set(r.map(x => x.type))].join(', ');
+  const miss = r.filter(x => !x.gps), m = miss.length;
+  const lead = n && m && m < n ? `${n - m} of ${n} photos came with a location. For the other ${m}: ` : '';
+  let verdict;
+  if (!n) verdict = 'No photos were read in the last import.';
+  else if (!m) verdict = 'Every photo came with its location. 👍';
+  else if (miss.some(x => x.gpsTags)) verdict = lead + 'some location data came through but could not be read. Please send a screenshot of this to the Studio\'s maker.';
+  else if (miss.every(x => !x.details)) verdict = lead + `the photos had no details at all (no date, camera or location). The ${IS_IOS ? 'iPhone' : IS_ANDROID ? 'phone' : 'device'} removed them before the Studio got the files.` + (IS_IOS ? ' In the photo picker, tap Options and make sure Location is on, then pick from Photos (not Files).' : '');
+  else verdict = lead + `the photos arrived with their ${miss.some(x => x.date) ? 'date' : 'details'} but no location. Either the location was removed when they were picked, or the photos never had one (camera location turned off, or saved from a message, social app or Google Photos download).` + (IS_IOS ? ' To check, open one in the Photos app and swipe up: if no map appears, the photo itself has no location.' : '') + (IS_ANDROID ? ' Android removes locations from photos picked in a browser, so place these by searching.' : '');
+  $('reportBody').innerHTML = `<p class="verdict">${esc(verdict)}</p>
+    <p class="note">${n} photo${n === 1 ? '' : 's'} · types: ${esc(types)} · with details ${c('details')} · with date ${c('date')} · with location ${c('gps')} · Studio version ${esc(VERSION)} · ${esc(IS_IOS ? 'iPhone/iPad' : IS_ANDROID ? 'Android' : 'computer')}</p>
+    <div class="rtable"><table><tr><th>Photo</th><th>Type</th><th>Details</th><th>Date</th><th>Location</th></tr>
+    ${r.slice(0, 40).map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${x.details ? '✔' : '—'}</td><td>${x.date ? '✔' : '—'}</td><td>${x.gps ? '✔' : x.gpsTags ? '?' : '—'}</td></tr>`).join('')}</table></div>`;
+  $('report').classList.remove('hidden');
+}
 
 /* ------------------------------------------------------------ deleting photos */
 async function deletePhotos(ids) {
@@ -673,6 +705,7 @@ menu('projBtn', 'projMenu', act => {
   if (act === 'save') saveProject();
   if (act === 'new') newProject();
   if (act === 'help') $('welcome').classList.remove('hidden');
+  if (act === 'report') showReport();
   if (act === 'open') { const i = document.createElement('input'); i.type = 'file'; i.accept = '.journey,.zip'; i.onchange = () => i.files[0] && openProject(i.files[0]); i.click(); }
 });
 

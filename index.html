@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/MarkerCluster.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="viewer.css?v=202612030954">
-<link rel="stylesheet" href="studio.css?v=202612030954">
+<link rel="stylesheet" href="viewer.css?v=202612031016">
+<link rel="stylesheet" href="studio.css?v=202612031016">
 </head>
 <body>
 <header id="top">
@@ -22,6 +22,7 @@
       <button data-act="open">Open project file<small>Continue a saved project</small></button>
       <button data-act="new">Clear project (start over)<small>Removes every photo, place and setting from the Studio</small></button>
       <button data-act="help">How it works</button>
+      <button data-act="report">What came through? (last photos added)</button>
     </div></div>
   <button class="btn blue" id="previewBtn">Preview</button>
   <div class="menu"><button class="btn primary" id="exportBtn">Download<span class="wide"> map</span> &#9662;</button>
@@ -129,6 +130,11 @@
 
 <div id="preview" class="hidden"><button class="btn back" id="previewBack">&#x2190; Back to editing</button><div id="jvroot"></div></div>
 
+<div class="modal hidden" id="report"><div class="box">
+  <h2>What came through?</h2>
+  <div id="reportBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" onclick="document.getElementById('report').classList.add('hidden')">Close</button></div>
+</div></div>
 <div class="modal hidden" id="welcome"><div class="box">
   <h2>Make your journey map</h2>
   <p>Turn your trip photos into an interactive map with a photo gallery behind every pin. Your photos stay on this computer; nothing is uploaded.</p>
@@ -150,9 +156,9 @@
 <script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="vendor/exifr.umd.js"></script>
 <script src="vendor/jszip.min.js"></script>
-<script src="icons.js?v=202612030954"></script>
-<script src="viewer.js?v=202612030954"></script>
-<script src="viewer-bundle.js?v=202612030954"></script>
-<script src="studio.js?v=202612030954"></script>
+<script src="icons.js?v=202612031016"></script>
+<script src="viewer.js?v=202612031016"></script>
+<script src="viewer-bundle.js?v=202612031016"></script>
+<script src="studio.js?v=202612031016"></script>
 </body>
 </html>
