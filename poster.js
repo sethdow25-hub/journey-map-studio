@@ -3,7 +3,8 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const DPI = 300;
+const Q = new URLSearchParams(location.search);
+const DPI = +Q.get('dpi') || 300;
 const SIZES = {'12x16':[12, 16], '16x20':[16, 20], '18x24':[18, 24], '24x36':[24, 36]};
 const LOOKS = {
   hud:   {bg:'#0b0e14', ink:'#eef6fb', muted:'#8fa6b5', accent:'#3fd6ff', accent2:'#ffb347', halo:'rgba(8,12,18,.9)', card:'#141b26'},
@@ -334,6 +335,7 @@ async function makePrint(save) {
     prog(85); $('busyMsg').textContent = 'Saving the image…';
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
     if (!blob) throw new Error('This browser could not make an image this large. Try a smaller size or use Chrome on a computer.');
+    if (save === 'blob') { $('busy').classList.add('hidden'); return blob; }
     if (!save) { const t = document.createElement('canvas'); t.width = 900; t.height = Math.round(900 * H / W); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
       $('busy').classList.add('hidden'); return {W, H, mb:+(blob.size / 1048576).toFixed(1), mapDpi:map.dpi, thumb:t.toDataURL('image/jpeg', .85)}; }
     const name = `${(P.title || 'journey-map').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-poster-${P.size}.jpg`;
@@ -377,5 +379,29 @@ $('openIn').onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e
 $('useMine').onclick = loadMine;
 window.__poster = {P, load:loadFile, test:() => makePrint(false), get S() { return S; }};
 
-loadMine();
+/* ?project=<url>&size=18x24&layout=photos&look=hud&style=openfreemap-dark&n=4&dpi=300 : open a project file from a URL
+   (used for the sample map and for making listing images). window.__shot() returns the print file as base64. */
+async function fromUrl() {
+  const url = Q.get('project');
+  if (!url) return loadMine();
+  try {
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    await loadFile(new File([await r.blob()], url.split('/').pop()));
+    if (Q.get('size') && SIZES[Q.get('size')]) P.size = Q.get('size');
+    if (Q.get('layout')) P.layout = Q.get('layout');
+    if (Q.get('look') && LOOKS[Q.get('look')]) P.look = Q.get('look');
+    if (Q.get('style') && JourneyViewer.STYLES[Q.get('style')]) P.mapStyle = Q.get('style');
+    if (Q.get('n')) P.nPhotos = +Q.get('n');
+    if (Q.get('title')) P.title = Q.get('title');
+    syncControls(); build();
+  } catch (e) { use(null); alert('Could not open that project: ' + e.message); }
+}
+window.__shot = async () => {
+  await new Promise(res => { const ok = () => pmap && pmap.loaded() && pmap.areTilesLoaded(); if (ok()) return res(); const t = setInterval(() => { if (ok()) { clearInterval(t); res(); } }, 300); });
+  const blob = await makePrint('blob');
+  const buf = new Uint8Array(await blob.arrayBuffer()); let bin = '';
+  for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+  return btoa(bin);
+};
+fromUrl();
 })();

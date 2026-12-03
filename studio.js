@@ -775,6 +775,12 @@ async function makeDemo() {
 (async () => {
   try { const st = await DB.get('state', 'current'); if (st) S = Object.assign(blank(), JSON.parse(st)); } catch (e) { /* fresh start */ }
   setBase(); renderAll(); drawMap(true);
+  // ?open=<url of a .journey file>: open that project (e.g. the full sample map)
+  const openUrl = new URLSearchParams(location.search).get('open');
+  if (openUrl && (!photos().length || confirm('Open the project from this link? It replaces the map in your Studio (save a project file first to keep it).'))) {
+    try { const r = await fetch(openUrl); if (!r.ok) throw new Error(r.status); await openProject(new File([await r.blob()], openUrl.split('/').pop())); drawMap(true); history.replaceState(null, '', location.pathname); return; }
+    catch (e) { toast('Could not open that project: ' + e.message); }
+  }
   if (!photos().length) $('welcome').classList.remove('hidden');
 })();
 $('welcomeGo').onclick = () => { $('welcome').classList.add('hidden'); showTab('photos'); };
