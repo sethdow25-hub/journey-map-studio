@@ -147,3 +147,30 @@ textarea.t{resize:vertical;min-height:54px}
 #searchRes span{display:block;font-size:12px;color:var(--ink2);margin-top:1px}
 .sr-note{padding:10px 14px;font-size:13px;color:var(--ink2)}
 .leaflet-container.placing{cursor:crosshair}
+
+/* phone vs computer */
+.phone-only,.ios-only,.android-only{display:none}
+.is-phone .phone-only{display:block}
+.is-phone .desk-only{display:none}
+.is-ios .ios-only,.is-android .android-only{display:block}
+.is-phone .tipbox:not(.ios-only):not(.android-only){display:block}
+#phoneAdd .big{width:100%;padding:14px;font-size:16px;border-radius:12px}
+#phoneAdd .ico{margin-right:4px}
+.tipbox{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#eef5fc;border:1px solid #cfe2f5;font-size:13.5px;line-height:1.45}
+.tipbox > b{display:block;margin-bottom:4px}
+.tipbox ol{margin:4px 0 6px;padding-left:20px}
+.tipbox li{margin:3px 0}
+.tipbox .note{margin:6px 0 0;color:var(--ink2);font-size:12.5px}
+.tipbox details{margin-top:6px}
+.tipbox summary{cursor:pointer;font-weight:600;color:var(--brand2)}
+.tipbox details p{margin:6px 0 0}
+.linkbtn{display:block;margin:10px auto 0;border:0;background:none;color:var(--brand2);font-size:13px;text-decoration:underline}
+/* narrow top bar */
+@media (max-width:600px){
+  #top{gap:6px;padding:0 8px}
+  #saveState{display:none}
+  #top .btn{padding:8px 10px;font-size:13.5px;white-space:nowrap}
+  #top .wide{display:none}
+  #top .menu:last-of-type .list{right:0;left:auto}
+}
+@media (max-width:600px){ #projMenu{position:fixed;left:8px;right:8px;top:52px;width:auto} }

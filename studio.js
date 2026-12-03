@@ -46,7 +46,7 @@ let saveT;
 function save() {
   $('saveState').textContent = 'Saving…';
   clearTimeout(saveT);
-  saveT = setTimeout(async () => { try { await DB.put('state', 'current', JSON.stringify(S)); $('saveState').textContent = 'Saved on this computer'; }
+  saveT = setTimeout(async () => { try { await DB.put('state', 'current', JSON.stringify(S)); $('saveState').textContent = 'Saved on this device'; }
     catch (e) { $('saveState').textContent = 'Not saved (browser storage full?)'; } }, 400);
 }
 const photos = () => Object.values(S.photos);
@@ -280,11 +280,24 @@ async function importFiles(files) {
   if (dupes) bits.push(`${dupes} already here`); if (videos) bits.push(`${videos} video${videos === 1 ? '' : 's'} skipped`); if (failed) bits.push(`${failed} couldn't be read`);
   $('importNote').textContent = bits.join(' · ') + '.';
   setTimeout(() => $('importing').classList.add('hidden'), 6000);
-  if (added && photos().some(p => hasLoc(p) && !p.pin)) toast('Tip: click "Put photos with a location on the map" to place them all at once.', 5000);
+  const fresh = photos().slice(-added), withLoc = fresh.filter(p => p.lat != null).length;
+  if (added && withLoc) toast(`${withLoc} of ${added} have a location. Tap "Put photos with a location on the map" to place them all at once.`, 6000);
+  else if (added >= 3 && !withLoc && IS_IOS) toast('These came in without locations. Next time, tap Options at the top of the photo picker and turn Location on. For now, select a day below and search for the place.', 9000);
+  else if (added >= 3 && !withLoc) toast('These came in without locations, so place them by day: select a day below, tap "Put on the map", and search for the place.', 8000);
 }
 
 /* file pickers and drag-and-drop (folders included) */
 $('pickFiles').onclick = () => $('fileIn').click();
+$('pickLibrary').onclick = () => $('libraryIn').click();
+$('pickZip').onclick = () => $('zipIn').click();
+['libraryIn', 'zipIn'].forEach(id => $(id).onchange = e => { importFiles([...e.target.files]); e.target.value = ''; });
+const UA = navigator.userAgent;
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/.test(UA);
+const IS_PHONE = IS_IOS || IS_ANDROID || matchMedia('(pointer:coarse) and (max-width:820px)').matches;
+document.documentElement.classList.add(IS_PHONE ? 'is-phone' : 'is-desk');
+if (IS_IOS) document.documentElement.classList.add('is-ios');
+else if (IS_ANDROID) document.documentElement.classList.add('is-android');
 $('pickFolder').onclick = () => $('folderIn').click();
 $('fileIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 $('folderIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
@@ -554,7 +567,7 @@ ${js}
 <script>${safeJs(F['viewer.js'])}</script></body></html>`;
   const blob = new Blob([html], {type:'text/html'});
   download(blob, fileName('.html'));
-  $('saveState').textContent = 'Saved on this computer';
+  $('saveState').textContent = 'Saved on this device';
   toast(`Downloaded ${fileName('.html')} (${(blob.size / 1048576).toFixed(1)} MB). Double-click it to open your map.`, 6000);
 }
 async function exportZip() {
@@ -565,7 +578,7 @@ async function exportZip() {
   for (const id of ids) { root.file(`photos/${id}.jpg`, await DB.get('blobs', id + '/f')); root.file(`photos/${id}_t.jpg`, await DB.get('blobs', id + '/t')); }
   root.file('README.txt', 'Your journey map\n\nOpen index.html to see it (double-click works).\nTo put it online, upload this whole folder to any web host (for example Netlify Drop, GitHub Pages or Cloudflare Pages).\n\nMap data: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Libraries: see licenses/.\n');
   const blob = await zip.generateAsync({type:'blob'}, m => { $('saveState').textContent = `Packing ${Math.round(m.percent)}%…`; });
-  download(blob, fileName('.zip')); $('saveState').textContent = 'Saved on this computer';
+  download(blob, fileName('.zip')); $('saveState').textContent = 'Saved on this device';
   toast(`Downloaded ${fileName('.zip')}. Unzip it and open index.html.`, 6000);
 }
 
