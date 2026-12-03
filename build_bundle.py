@@ -12,3 +12,10 @@ out = {f.replace('vendor/licenses/', 'licenses/'): (root / f).read_text(encoding
 js = 'window.JMS_FILES=' + json.dumps(out, ensure_ascii=True).replace('</', '<\\/') + ';\n'
 (root / 'viewer-bundle.js').write_text(js, encoding='utf-8')
 print(f'viewer-bundle.js: {len(out)} files, {len(js) / 1e6:.1f} MB')
+
+# bump cache-busting versions in index.html so browsers fetch the new files
+import re, time
+v = time.strftime('%Y%m%d%H%M')
+idx = root / 'index.html'
+idx.write_text(re.sub(r'\?v=\d+', '?v=' + v, idx.read_text(encoding='utf-8')), encoding='utf-8')
+print('index.html versions ->', v)
