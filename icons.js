@@ -22,6 +22,24 @@ const MOMENT_ICONS = {
   flag:   '<svg viewBox="0 0 24 24"><path stroke="#e8f6ff" stroke-width="1.6" d="M5 21V3"/><path fill="#ff6b6b" d="M6 3.5h11l-2.6 3.6L17 10.7H6z"/></svg>'
 };
 
+/* Life events: each works as a heart emblem (`heart: baby`) and as a moment marker (`icon: baby`). */
+const LIFE_EVENTS = {
+  baby:    {label:'New baby', col:'#9fd6ff', inner:'<g fill="#123a55"><path d="M11.2 6.5c0-.5.4-.8.8-.8s.8.3.8.8v.9h-1.6z"/><rect x="10.2" y="7.6" width="3.6" height=".9" rx=".3"/><path d="M10.4 8.8h3.2v5.1c0 .5-.4.9-.9.9h-1.4c-.5 0-.9-.4-.9-.9z"/></g><path fill="none" stroke="#eaf7ff" stroke-width=".5" d="M10.9 10.4h1.2M10.9 11.8h1.2M10.9 13.2h1.2"/>'},
+  grad:    {label:'Graduation', col:'#8fb0ff', inner:'<g fill="#14204a"><path d="M12 6.8l5.2 2.4L12 11.6 6.8 9.2z"/><path d="M9.2 10.6v2.1c0 .7 1.3 1.4 2.8 1.4s2.8-.7 2.8-1.4v-2.1L12 11.9z"/></g><path fill="none" stroke="#ffd34d" stroke-width=".6" d="M16.2 9.6v3"/><circle cx="16.2" cy="12.9" r=".55" fill="#ffd34d"/>'},
+  wedding: {label:'Wedding', col:'#f6d27a', inner:'<g fill="none" stroke="#4a3400" stroke-width="1.1"><circle cx="10.6" cy="11.2" r="2.4"/><circle cx="13.4" cy="11.2" r="2.4"/></g><path fill="#fff" d="M9.9 7.2h1.4l.5.7-1.2.9-1.2-.9z"/>'},
+  home:    {label:'New home', col:'#5fd0a0', inner:'<path fill="#0e3b2a" d="M12 6.6l4.6 3.8h-1.3v4.2h-2.3v-2.6h-2v2.6H8.7v-4.2H7.4z"/>'},
+  cake:    {label:'Birthday', col:'#ff9ecf', inner:'<g fill="#4a1030"><rect x="8.4" y="10.4" width="7.2" height="4" rx=".6"/><rect x="11.6" y="8.2" width=".8" height="2.2"/></g><path fill="#ffd34d" d="M12 6.2c.5.6.7 1 .7 1.3 0 .4-.3.7-.7.7s-.7-.3-.7-.7c0-.3.2-.7.7-1.3z"/><path fill="none" stroke="#ffe3f1" stroke-width=".6" d="M8.4 11.8c.9.7 1.8.7 2.7 0s1.8-.7 2.7 0 1.2.5 1.8 0"/>'},
+  work:    {label:'New job', col:'#d8b27a', inner:'<g fill="#3a2610"><path d="M10.4 8.2V7.2c0-.4.3-.7.7-.7h1.8c.4 0 .7.3.7.7v1h-.8v-.9h-1.6v.9z"/><rect x="7.8" y="8.2" width="8.4" height="5.8" rx=".8"/></g><path fill="#d8b27a" d="M7.8 10.6h8.4v.6H7.8z"/><rect x="11.4" y="10.3" width="1.2" height="1.2" fill="#ffe7b8"/>'},
+  paw:     {label:'New pet', col:'#ffa94d', inner:'<g fill="#3d1e00"><ellipse cx="12" cy="12.4" rx="2.4" ry="2"/><ellipse cx="9.2" cy="9.9" rx=".9" ry="1.2"/><ellipse cx="11" cy="8.3" rx=".9" ry="1.2"/><ellipse cx="13" cy="8.3" rx=".9" ry="1.2"/><ellipse cx="14.8" cy="9.9" rx=".9" ry="1.2"/></g>'},
+  trophy:  {label:'Big achievement', col:'#ffd34d', inner:'<g fill="#4a3300"><path d="M9.6 6.8h4.8v2.6c0 1.4-1 2.5-2.4 2.5s-2.4-1.1-2.4-2.5z"/><path d="M11.5 11.6h1v1.6h1.4v1h-3.8v-1h1.4z"/></g><path fill="none" stroke="#4a3300" stroke-width=".7" d="M9.7 7.6H8.4c0 1.4.6 2.1 1.6 2.2M14.3 7.6h1.3c0 1.4-.6 2.1-1.6 2.2"/>'},
+  medal:   {label:'Service / promotion', col:'#7fa8ff', inner:'<path fill="#ffffff" d="M9.6 6.4h1.8l1.2 2.6-1 .9zM14.4 6.4h-1.8l-.6 1.4.9 1.9z"/><circle cx="12" cy="11.8" r="2.4" fill="#ffd34d" stroke="#3a2a00" stroke-width=".5"/><path fill="#3a2a00" d="M12 10.5l.4.8.9.1-.6.6.1.9-.8-.4-.8.4.1-.9-.6-.6.9-.1z"/>'},
+  flower:  {label:'In loving memory', col:'#b7a6ff', inner:'<g fill="#ffffff"><circle cx="12" cy="8.3" r="1.3"/><circle cx="13.6" cy="9.6" r="1.3"/><circle cx="13" cy="11.4" r="1.3"/><circle cx="11" cy="11.4" r="1.3"/><circle cx="10.4" cy="9.6" r="1.3"/></g><circle cx="12" cy="10.1" r="1" fill="#ffd34d"/><path fill="none" stroke="#2c2160" stroke-width=".8" d="M12 12.6v2.4"/>'},
+};
+for (const [k, e] of Object.entries(LIFE_EVENTS)) {
+  if (!HEART_THEMES[k]) HEART_THEMES[k] = {col:e.col, inner:e.inner};
+  if (!MOMENT_ICONS[k]) MOMENT_ICONS[k] = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="${e.col}" stroke="#0b1020" stroke-width="1"/><g transform="translate(-5.4 -3.4) scale(1.45)">${e.inner}</g></svg>`;
+}
+
 const UI_ICONS = {
   house: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.8 2.6 10.3l1.2 1.5L5 10.9V21h5.2v-6h3.6v6H19V10.9l1.2.9 1.2-1.5z"/></svg>',
   drive: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 11l1.6-4.6C6.9 5.6 7.6 5 8.5 5h7c.9 0 1.6.6 1.9 1.4L19 11c1.1.2 2 1.2 2 2.4V18h-2v1.5a1 1 0 0 1-2 0V18H7v1.5a1 1 0 0 1-2 0V18H3v-4.6C3 12.2 3.9 11.2 5 11zm2.1 0h9.8l-1.2-3.6c-.1-.3-.3-.4-.6-.4H8.9c-.3 0-.5.1-.6.4zM6.5 15.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm11 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg>',

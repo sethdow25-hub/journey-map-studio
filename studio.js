@@ -324,8 +324,10 @@ function finishPlace(pin, lat, lon) {
 }
 
 /* ------------------------------------------------------------ places */
-const heartOptions = () => ['', 'heart', 'wine', 'dine', 'wheel', 'mountain', 'beach', 'pony', 'ring'].map(k => [k,
-  {'':'No heart', heart:'Heart', wine:'Heart · wine glass', dine:'Heart · fork & knife', wheel:'Heart · Ferris wheel', mountain:'Heart · mountains', beach:'Heart · beach', pony:'Heart · horseshoe', ring:'Heart · ring'}[k]]);
+const heartOptions = () => [['', 'No heart'], ['heart', 'Heart'],
+  ...[['wine', 'wine glass'], ['dine', 'fork & knife'], ['wheel', 'Ferris wheel'], ['mountain', 'mountains'], ['beach', 'beach'], ['pony', 'horseshoe'], ['ring', 'engagement ring']].map(([k, l]) => [k, 'Heart · ' + l]),
+  ...Object.entries(LIFE_EVENTS).map(([k, e]) => [k, 'Heart · ' + e.label.toLowerCase()])];
+const heartSvg = k => { const t = HEART_THEMES[k === 'heart' ? 'heart' : k] || HEART_THEMES.heart; return `<svg viewBox="0 0 24 24"><path fill="${t.col}" d="${HP}"/>${t.inner}</svg>`; };
 function scrollToCard(id) { setTimeout(() => { const c = document.querySelector(`.card[data-id="${id}"]`); if (c) c.scrollIntoView({block:'start', behavior:'smooth'}); }, 30); }
 async function renderPlaces() {
   const list = $('placeList');
@@ -339,7 +341,8 @@ async function renderPlaces() {
         <span>${ph.length} photo${ph.length === 1 ? '' : 's'}${ph[0] && ph[0].t ? ' · ' + esc(new Date(ph[0].t * 1000).toLocaleDateString()) : ''}${pin.gps ? ' · from photo GPS' : ''}</span></div></div>
       ${open ? `<div class="body">
         <label class="f">Name</label><input class="t" data-k="name" value="${esc(pin.name)}" placeholder="e.g. Golden Gate Bridge">
-        <div class="row"><div><label class="f">Heart</label><select class="t" data-k="heart">${heartOptions().map(([k, l]) => `<option value="${k}"${(pin.heart || '') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
+        <label class="f">Heart <span style="font-weight:400">${esc((heartOptions().find(([k]) => k === (pin.heart || '')) || [, ''])[1])}</span></label>
+        <div class="iconpick" data-pick="heart">${heartOptions().map(([k, l]) => `<button type="button" data-v="${k}" title="${esc(l)}" class="${(pin.heart || '') === k ? 'on' : ''}">${k ? heartSvg(k) : '<span class="none">none</span>'}</button>`).join('')}</div>
         <div class="${pin.heart ? '' : 'hidden'}"><label class="f">Heart caption</label><input class="t" data-k="badge" value="${esc(pin.badge || '')}" placeholder="e.g. Our first date ♥"></div>
         <label class="f">Photos <span style="font-weight:400">(&#9733; = show first)</span></label>
         <div class="grid">${ph.map(p => `<div class="ph" data-id="${p.id}"><img alt=""><button class="star${(pin.fav || []).includes(p.id) ? ' on' : ''}" title="Show first">&#9733;</button><button class="x" title="Take off this place">&#x2715;</button></div>`).join('')}</div>
@@ -355,6 +358,7 @@ async function renderPlaces() {
       if (inp.dataset.k === 'heart') renderPlaces();
       else if (inp.dataset.k === 'name') card.querySelector('.head b').lastChild.textContent = inp.value || 'Unnamed place';
     });
+    card.querySelectorAll('[data-pick="heart"] button').forEach(b => b.onclick = () => { pin.heart = b.dataset.v; save(); drawMap(); renderPlaces(); });
     card.querySelectorAll('.ph').forEach(async el => {
       el.querySelector('img').src = await blobUrl(el.dataset.id + '/t');
       el.querySelector('.star').onclick = ev => { ev.stopPropagation(); pin.fav = pin.fav || []; const i = pin.fav.indexOf(el.dataset.id);
@@ -371,13 +375,14 @@ async function renderPlaces() {
 }
 
 /* ------------------------------------------------------------ extras */
-const momentNames = {'car-alert':'Car trouble', star:'Star', ring:'Ring', camera:'Camera', flag:'Flag'};
+const momentNames = Object.assign({'car-alert':'Car trouble', star:'Star', ring:'Engagement', camera:'Camera', flag:'Flag'}, Object.fromEntries(Object.entries(LIFE_EVENTS).map(([k, e]) => [k, e.label])));
 function renderExtras(openLast) {
   const field = (o, k, label, ph, type) => `<label class="f">${label}</label><input class="t" data-k="${k}" type="${type || 'text'}" value="${esc(o[k] || '')}" placeholder="${esc(ph || '')}">`;
   $('momentList').innerHTML = S.moments.map((m, i) => `<div class="card open" data-kind="moments" data-id="${m.id}"><div class="body" style="border:0;padding-top:10px">
-    <div class="row"><div><label class="f">Icon</label><select class="t" data-k="icon">${Object.keys(MOMENT_ICONS).map(k => `<option value="${k}"${m.icon === k ? ' selected' : ''}>${esc(momentNames[k] || k)}</option>`).join('')}</select></div>
-    <div>${field(m, 'when', 'When', 'Chicago · June 2023')}</div></div>
-    ${field(m, 'title', 'What happened', 'Our rental car got stolen!')}${field(m, 'note', 'Note (optional)', 'Funny now.')}
+    <label class="f">Icon <span style="font-weight:400">${esc(momentNames[m.icon] || m.icon)}</span></label>
+    <div class="iconpick" data-pick="icon">${Object.keys(MOMENT_ICONS).map(k => `<button type="button" data-v="${k}" title="${esc(momentNames[k] || k)}" class="${m.icon === k ? 'on' : ''}">${MOMENT_ICONS[k]}</button>`).join('')}</div>
+    ${field(m, 'when', 'When', 'e.g. June 2023')}
+    ${field(m, 'title', 'What happened', 'e.g. Ava was born!')}${field(m, 'note', 'Note (optional)', 'Funny now.')}
     <div class="actions"><button class="btn small" data-a="move">Move</button><button class="btn small danger" data-a="del">Remove</button></div></div></div>`).join('');
   $('stayList').innerHTML = S.stays.map(s => `<div class="card open" data-kind="stays" data-id="${s.id}"><div class="body" style="border:0;padding-top:10px">
     ${field(s, 'name', 'Name', 'Lake cabin')}
@@ -396,6 +401,7 @@ function renderExtras(openLast) {
       o[inp.dataset.k] = inp.value;
       if (card.dataset.kind === 'stays' && o.start && o.end) o.nights = Math.max(0, Math.round((Date.parse(o.end) - Date.parse(o.start)) / 864e5)) || '';
       save(); drawMap(); });
+    card.querySelectorAll('[data-pick="icon"] button').forEach(b => b.onclick = () => { o.icon = b.dataset.v; save(); drawMap(); renderExtras(); });
     card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
       if (b.dataset.a === 'del') { S[card.dataset.kind] = arr.filter(x => x !== o); save(); renderExtras(); drawMap(); }
       if (b.dataset.a === 'move') startMode({kind:'move', item:o}, 'Click the new spot on the map.');
